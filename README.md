@@ -43,7 +43,9 @@ When the adapter crashes or an other Code error happens, this error message that
 *************************************************************************************************************************************
 
 ## Changelog
-<!-- ### __WORK IN PROGRESS__ -->
+### __WORK IN PROGRESS__
+* (Schimi1983) New option "Alarm frost height up": while the frost alarm is active, automatic up drives only go up to this height, so an iced shutter is not wound into the box (#282)
+
 ### 3.0.2 (2026-12-03)
 * (Schimi1983) The sun position is calculated right at the start, so temperature and light changes are handled immediately instead of only after the first 5-minute calculation (#970)
 * (Schimi1983) Object names in all adapter languages, `shutters` is a folder now and gets the missing `autoState` / `autoLevel` channels (existing objects are updated on the next start, IDs stay the same) (#972)
