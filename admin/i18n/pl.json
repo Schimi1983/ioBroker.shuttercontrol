@@ -3,7 +3,8 @@
     "Alarm Fire Level": "Wysokość pożaru alarmu",
     "Alarm Frost Level": "Alarm wysokości mrozu",
     "Alarm Frost Level up": "Alarm wysokości mrozu (góra)",
-    "Alarm Frost Level up help": "Opcjonalnie: dopóki alarm mrozu jest aktywny, automatyczne podnoszenie odbywa się tylko do tej wysokości, aby oblodzona roleta nie została nawinięta do skrzynki. Pozostaw puste, aby zawsze otwierać całkowicie.",
+    "Alarm Frost Level up help": "Dopóki alarm mrozu jest aktywny, automatyczne podnoszenie odbywa się tylko do ustawionej tutaj wysokości, aby oblodzona roleta nie została nawinięta do skrzynki. Dotyczy wszystkich rolet z włączonym alarmem mrozu.",
+    "Limit up drives on frost": "Ogranicz automatyczne otwieranie przy mrozie",
     "Alarm Rain Level": "Alarm wysokości deszczu",
     "Alarm Settings": "Ustawienia alarmu",
     "Alarm Wind 1 Level": "Alarm Wiatr 1 wysokość",
@@ -238,5 +239,11 @@
     "useXmasLevel": "Używany jest poziom rolet w okresie świątecznym",
     "wind1": "Poziom wiatru 1",
     "wind2": "Poziom wiatru 2",
-    "xmas settings": "Ustawienia świąteczne"
+    "xmas settings": "Ustawienia świąteczne",
+    "empty: global value": "puste: wartość globalna",
+    "Default for new shutters and for shutters without own value": "Wartość domyślna dla nowych rolet i dla rolet bez własnej wartości",
+    "Apply global values to all shutters": "Zastosuj wartości globalne do wszystkich rolet",
+    "The brightness values of all %s shutters are set to %s lux (down) and %s lux (up). Own values of the shutters are overwritten.": "Wartości jasności wszystkich %s rolet zostaną ustawione na %s lux (zamykanie) i %s lux (otwieranie). Własne wartości rolet zostaną nadpisane.",
+    "Apply": "Zastosuj",
+    "%s shutters changed - please save the configuration": "Zmieniono %s rolet - zapisz konfigurację"
 }

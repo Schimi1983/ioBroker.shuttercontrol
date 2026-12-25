@@ -3,7 +3,8 @@
     "Alarm Fire Level": "Alarm fire height",
     "Alarm Frost Level": "Alarm frost height",
     "Alarm Frost Level up": "Alarm frost height up",
-    "Alarm Frost Level up help": "Optional: while the frost alarm is active, automatic up drives only go up to this height, so an iced shutter is not wound into the box. Leave empty to always open completely.",
+    "Alarm Frost Level up help": "While the frost alarm is active, automatic up drives only go up to the height set here, so an iced shutter is not wound into the box. Applies to all shutters with the frost alarm enabled.",
+    "Limit up drives on frost": "Limit automatic opening during frost",
     "Alarm Rain Level": "Alarm rain height",
     "Alarm Settings": "Alarm settings",
     "Alarm Wind 1 Level": "Alarm wind 1 height",
@@ -238,5 +239,11 @@
     "useXmasLevel": "Shutter level at Xmas time",
     "wind1": "Wind level 1",
     "wind2": "Wind level 2",
-    "xmas settings": "Xmas settings"
+    "xmas settings": "Xmas settings",
+    "empty: global value": "empty: global value",
+    "Default for new shutters and for shutters without own value": "Default for new shutters and for shutters without own value",
+    "Apply global values to all shutters": "Apply global values to all shutters",
+    "The brightness values of all %s shutters are set to %s lux (down) and %s lux (up). Own values of the shutters are overwritten.": "The brightness values of all %s shutters are set to %s lux (down) and %s lux (up). Own values of the shutters are overwritten.",
+    "Apply": "Apply",
+    "%s shutters changed - please save the configuration": "%s shutters changed - please save the configuration"
 }

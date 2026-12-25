@@ -265,9 +265,11 @@ Sollen die Rolläden anhand eines Helligkeitssensors autom. gefahren werden, wir
 Die Aktivierung erfolgt anschließend für jeden Rollladen individuell unter [Haupteinstellungen Rollladen](#haupteinstellungen-rollladen) 
 beim Punkt **Art der Steuerung für schließen (bzw. öffnen) des Rollladens**, indem dort der Eintrag "Helligkeitssensor" ausgewählt wird.
 
-**Helligkeitswert für das schließen mit Helligkeitssensor** *Helligkeitswert, ab dem die Rolläden geschlossen werden sollen.*
+**Helligkeitswert für das schließen mit Helligkeitssensor** *Helligkeitswert, ab dem die Rolläden geschlossen werden sollen. Standardwert für neue Rollläden und für Rollläden ohne eigenen Wert.*
 
-**Helligkeitswert für das öffnen mit Helligkeitssensor** *Helligkeitswert, ab dem die Rolläden geöffnet werden sollen*
+**Helligkeitswert für das öffnen mit Helligkeitssensor** *Helligkeitswert, ab dem die Rolläden geöffnet werden sollen. Standardwert für neue Rollläden und für Rollläden ohne eigenen Wert.*
+
+**Globale Werte auf alle Rollläden übertragen** *Setzt die Helligkeitswerte für das Schließen und Öffnen aller Rollläden auf die beiden Werte oben. Eigene Werte der Rollläden werden dabei überschrieben. Die Änderung wird erst mit dem Speichern der Konfiguration übernommen.*
 
 **Objekt-ID des Helligkeitssensors** *Der Verweis auf den Helligkeitssensor, z.B. von einer Wetterstation oder von einem Bewegungsmelder im Außenbereich oder separaten Helligkeitssensor*
 
@@ -377,7 +379,11 @@ Beim deaktivieren der einzelnen Alarme wird aber auf folgende Priorität geachte
 
 Der Frost Alarm wirkt sich nur dann direkt aus, wenn die aktivierten Rollos bereits geschlossen sind (Gefahr von Festfrieren des Rollos). Wenn der Frostalarm bei noch offenem Rollladen ausgelöst wird, fährt der Rollladen beim Schliessen automatisch nur auf die für Frostalarm eingestelle Höhe. 
 
-Optional kann zusätzlich eine **Alarm Frost Höhe oben** eingetragen werden (z. B. 90 %). Solange der Frostalarm aktiv ist, fahren dann alle automatischen Hochfahrten (Wohn-, Schlaf- und Kinderbereich, Sonnenaufgang, Goldene Stunde, Helligkeitssensor) nur bis zu dieser Höhe, damit ein vereister Rollladen nicht in den Kasten gewickelt wird. Ein Rollladen, der schon weiter offen ist, bleibt stehen. Handbedienung und die Buttons zum Öffnen sind davon nicht betroffen. Bleibt das Feld leer, öffnen die Rollläden wie bisher ganz.
+Optional kann mit **Automatisches Hochfahren bei Frost begrenzen** zusätzlich eine **Alarm Frost Höhe oben** aktiviert werden (z. B. 90 %). Solange der Frostalarm aktiv ist, fahren dann alle automatischen Hochfahrten (Wohn-, Schlaf- und Kinderbereich, Sonnenaufgang, Goldene Stunde, Helligkeitssensor und das Ende des Sonnenschutzes) nur bis zu dieser Höhe, damit ein vereister Rollladen nicht in den Kasten gewickelt wird. Ein Rollladen, der schon weiter offen ist, bleibt stehen. Auch beim Öffnen eines Fensters fährt ein Rollladen, der schon auf dieser Höhe steht, nicht weiter hoch; ein geschlossener Rollladen öffnet für den Aussperrschutz weiterhin ganz. Handbedienung und die Buttons zum Öffnen sind nicht betroffen.
+
+Endet der Frostalarm, bleibt der Rollladen auf der begrenzten Höhe stehen und öffnet erst bei der nächsten regulären Hochfahrt ganz. Er gilt trotzdem als geöffnet: Sonnenschutz und Schließen am Abend funktionieren wie gewohnt.
+
+Die Höhe gilt für alle Rollläden gemeinsam. Sie passt daher nicht, wenn es in einer Installation sowohl normale (100 % = offen) als auch umgekehrte Rollläden (0 % = offen) mit aktiviertem Frostalarm gibt.
 
 >:point_right: **Rückkehr nach dem Alarm:**  
 > Beim Auslösen eines Alarms merkt sich Shuttercontrol die Position, auf der der Rollladen ohne Alarm stehen würde. Endet der Alarm und ist kein anderer Alarm aktiv, fährt der Rollladen auf diese Position zurück.  
@@ -472,7 +478,10 @@ Steht dieser auf false wird der Rollladen **nicht** automatisch gefahren.*
 * **Golden Hour:** *Der Rollläden fährt zur Golden Hour, die je nach Breitengrad und Jahreszeit ca. 1 Stunde
 vor Sonnenuntergang bzw. nach Sonnenaufgang ist.*
 
-* **Helligkeitssensor:** *Der Rollladen fährt ausschließlich nach dem Helligkeitssensor, der unter [Einstellungen Helligkeitssensor](#einstellungen-helligkeitssensor) eingestellt wird.*
+* **Helligkeitssensor:** *Der Rollladen fährt ausschließlich nach dem Helligkeitssensor, der unter [Einstellungen Helligkeitssensor](#einstellungen-helligkeitssensor) eingestellt wird.
+Der Helligkeitswert für das Schließen bzw. Öffnen kann für jeden Rollladen einzeln eingestellt werden; die Felder erscheinen direkt unter der Art der Steuerung, sobald dort "Helligkeitssensor" ausgewählt ist.
+So kann z.B. ein Rollladen zur Straße früher schließen als einer zum Garten. Ein leeres Feld verwendet den Wert aus den Einstellungen Helligkeitssensor.
+Beim Update auf diese Version werden die bisherigen globalen Werte in alle vorhandenen Rollläden übernommen, die Rollläden fahren also wie bisher.*
 
 * **nur manueller Betrieb:** *Der Rollladen kann nur manuell in die ausgewählte Richtung bewegt werden.
 :point_right: Über die Buttons unter ```shuttercontrol.0.control``` ist keine Bewegung möglich.  

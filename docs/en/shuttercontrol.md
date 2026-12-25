@@ -263,9 +263,11 @@ If the shutters are to be moved automatically using a brightness sensor, this is
 Activation is then carried out individually for each shutter under [Main shutter settings](#main-shutter-settings). 
 under **Type of control for closing (or opening) the roller shutter** by selecting the entry "Brightness sensor".
 
-**Brightness value for closing with brightness sensor** *Brightness value from which the shutters are to be closed.
+**Brightness value for closing with brightness sensor** *Brightness value from which the shutters are to be closed. Default for new shutters and for shutters without own value.*
 
-**Brightness value for opening with brightness sensor** *Brightness value from which the shutters are to be opened*.
+**Brightness value for opening with brightness sensor** *Brightness value from which the shutters are to be opened. Default for new shutters and for shutters without own value.*
+
+**Apply global values to all shutters** *Sets the brightness values for closing and opening of all shutters to the two values above. Own values of the shutters are overwritten. The change is applied when the configuration is saved.*
 
 **Object ID of brightness sensor** *The reference to the brightness sensor, e.g. from a weather station or from an outdoor motion sensor or separate brightness sensor.
 
@@ -374,7 +376,11 @@ When deactivating the individual alarms, however, the following priority is obse
 
 The frost alarm only has a direct effect if the activated roller blinds are already closed (danger of the roller blind freezing). If the frost alarm is triggered when the roller shutter is still open, the roller shutter automatically only moves to the height set for frost alarm when it is closed. 
 
-Optionally, an **Alarm frost height up** can be set as well (e.g. 90 %). While the frost alarm is active, all automatic up drives (living, sleep and children area, sunrise, golden hour, brightness sensor) then only go up to this height, so an iced shutter is not wound into the box. A shutter that is already more open stays where it is. Manual operation and the open buttons are not affected. If the field is empty, the shutters open completely as before.
+Optionally, an **Alarm frost height up** (e.g. 90 %) can be switched on with **Limit automatic opening during frost**. While the frost alarm is active, all automatic up drives (living, sleep and children area, sunrise, golden hour, brightness sensor and the end of the sun protection) then only go up to this height, so an iced shutter is not wound into the box. A shutter that is already more open stays where it is. Opening a window does not drive a shutter further up either if it already is at this height; a closed shutter still opens completely for the lockout protection. Manual operation and the open buttons are not affected.
+
+When the frost alarm ends, the shutter stays at the limited height and only opens completely with the next regular up drive. It still counts as open: sun protection and closing in the evening work as usual.
+
+The height applies to all shutters. It therefore does not fit if one installation has both normal (100 % = open) and inverted shutters (0 % = open) with the frost alarm enabled.
 
 >:point_right: **Return after the alarm:**  
 > When an alarm is triggered, Shuttercontrol remembers the position the roller shutter would have without the alarm. When the alarm ends and no other alarm is active, the roller shutter returns to this position.  
@@ -470,7 +476,10 @@ If this is set to false, the roller shutter is **not** moved automatically.*
 * **Golden Hour:** *The roller shutter moves at Golden Hour, which, depending on latitude and time of year, is approx. 1 hour
 before sunset or after sunrise.*
 
-* **Brightness sensor:** *The roller shutter only moves according to the brightness sensor, which is set under [Brightness sensor settings](#brightness-sensor-settings).*
+* **Brightness sensor:** *The roller shutter only moves according to the brightness sensor, which is set under [Brightness sensor settings](#brightness-sensor-settings).
+The brightness values for closing and opening can be set for each shutter; the fields appear right below the type of control as soon as "Brightness sensor" is selected there.
+This way a shutter facing the street can close earlier than one facing the garden. An empty field uses the value of the brightness sensor settings.
+On the update to this version the previous global values are taken over into all existing shutters, so they drive as before.*
 
 * **Manual operation only:** *The roller shutter can only be moved manually in the selected direction.
 :point_right: No movement is possible via the buttons under ```shuttercontrol.0.control```.  

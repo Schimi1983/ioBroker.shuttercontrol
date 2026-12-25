@@ -3,7 +3,8 @@
     "Alarm Fire Level": "Alarm brand hoogte",
     "Alarm Frost Level": "Alarm vorst hoogte",
     "Alarm Frost Level up": "Alarm vorst hoogte boven",
-    "Alarm Frost Level up help": "Optioneel: zolang het vorstalarm actief is, gaan automatische omhoogbewegingen alleen tot deze hoogte, zodat een bevroren rolluik niet in de kast wordt opgerold. Leeg laten om altijd volledig te openen.",
+    "Alarm Frost Level up help": "Zolang het vorstalarm actief is, gaan automatische omhoogbewegingen alleen tot de hier ingestelde hoogte, zodat een bevroren rolluik niet in de kast wordt opgerold. Geldt voor alle rolluiken met ingeschakeld vorstalarm.",
+    "Limit up drives on frost": "Automatisch openen bij vorst begrenzen",
     "Alarm Rain Level": "Alarm regen hoogte",
     "Alarm Settings": "Alarminstellingen",
     "Alarm Wind 1 Level": "Alarm Wind 1 hoogte",
@@ -238,5 +239,11 @@
     "useXmasLevel": "Het rolluikniveau in de kersttijd wordt gebruikt",
     "wind1": "Windniveau 1",
     "wind2": "Windniveau 2",
-    "xmas settings": "Xmas instellingen"
+    "xmas settings": "Xmas instellingen",
+    "empty: global value": "leeg: globale waarde",
+    "Default for new shutters and for shutters without own value": "Standaardwaarde voor nieuwe rolluiken en voor rolluiken zonder eigen waarde",
+    "Apply global values to all shutters": "Globale waarden op alle rolluiken toepassen",
+    "The brightness values of all %s shutters are set to %s lux (down) and %s lux (up). Own values of the shutters are overwritten.": "De helderheidswaarden van alle %s rolluiken worden ingesteld op %s lux (sluiten) en %s lux (openen). Eigen waarden van de rolluiken worden overschreven.",
+    "Apply": "Toepassen",
+    "%s shutters changed - please save the configuration": "%s rolluiken gewijzigd - sla de configuratie op"
 }

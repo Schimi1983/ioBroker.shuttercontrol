@@ -74,6 +74,10 @@ export interface ShutterSettings {
     enableAlarmFrost: ShutterFlag;
     enableAlarmFire: ShutterFlag;
     ignoreTriggerAutoState?: ShutterFlag;
+    /** brightness value for closing with the light sensor - empty: global value lightsensorDown (#832) */
+    lightValueDown?: ShutterValue;
+    /** brightness value for opening with the light sensor - empty: global value lightsensorUp (#832) */
+    lightValueUp?: ShutterValue;
 
     // ---- runtime fields, written by the backend ----
     currentAction: string;
@@ -86,6 +90,8 @@ export interface ShutterSettings {
     alarmTriggerAction: string;
     alarmTriggerLevel: ShutterStateValue;
     lastAutoAction: string;
+    /** height of the last automatic up drive that was limited by the frost alarm */
+    frostUpHeight?: number;
 }
 
 /** The persisted runtime fields of one shutter in `shutters.info.*` / saveCurrentStates */
@@ -101,6 +107,7 @@ export type ShutterRuntimeState = Pick<
     | 'alarmTriggerAction'
     | 'alarmTriggerLevel'
     | 'lastAutoAction'
+    | 'frostUpHeight'
 >;
 
 /** Adapter settings, the `native` section of io-package.json */
@@ -191,7 +198,8 @@ export interface ShuttercontrolAdapterOptions {
     alarmWind2Level: number;
     alarmRainLevel: number;
     alarmFrostLevel: number;
-    alarmFrostLevelUp: number | '';
+    alarmFrostLevelUpEnable: boolean;
+    alarmFrostLevelUp: number;
     alarmFireLevel: number;
     alarmWind1: string;
     alarmWind2: string;

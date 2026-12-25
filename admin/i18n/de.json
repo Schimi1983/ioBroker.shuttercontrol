@@ -3,7 +3,8 @@
     "Alarm Fire Level": "Alarm Feuer Höhe",
     "Alarm Frost Level": "Alarm Frost Höhe",
     "Alarm Frost Level up": "Alarm Frost Höhe oben",
-    "Alarm Frost Level up help": "Optional: Solange der Frostalarm aktiv ist, fahren automatische Hochfahrten nur bis zu dieser Höhe, damit ein vereister Rollladen nicht in den Kasten gewickelt wird. Leer lassen, um immer ganz zu öffnen.",
+    "Alarm Frost Level up help": "Solange der Frostalarm aktiv ist, fahren automatische Hochfahrten nur bis zur hier eingestellten Höhe, damit ein vereister Rollladen nicht in den Kasten gewickelt wird. Gilt für alle Rollläden mit aktiviertem Frostalarm.",
+    "Limit up drives on frost": "Automatisches Hochfahren bei Frost begrenzen",
     "Alarm Rain Level": "Alarm Regen Höhe",
     "Alarm Settings": "Alarm-Einstellungen",
     "Alarm Wind 1 Level": "Alarm Wind 1 Höhe",
@@ -238,5 +239,11 @@
     "useXmasLevel": "Der Rollladenpegel zur Weihnachtszeit wird verwendet",
     "wind1": "Windstufe 1",
     "wind2": "Windstufe 2",
-    "xmas settings": "Weihnachtseinstellungen"
+    "xmas settings": "Weihnachtseinstellungen",
+    "empty: global value": "leer: globaler Wert",
+    "Default for new shutters and for shutters without own value": "Standardwert für neue Rollläden und für Rollläden ohne eigenen Wert",
+    "Apply global values to all shutters": "Globale Werte auf alle Rollläden übertragen",
+    "The brightness values of all %s shutters are set to %s lux (down) and %s lux (up). Own values of the shutters are overwritten.": "Die Helligkeitswerte aller %s Rollläden werden auf %s Lux (schließen) und %s Lux (öffnen) gesetzt. Eigene Werte der Rollläden werden überschrieben.",
+    "Apply": "Übertragen",
+    "%s shutters changed - please save the configuration": "%s Rollläden geändert - bitte die Konfiguration speichern"
 }

@@ -3,7 +3,8 @@
     "Alarm Fire Level": "Alarme de hauteur d'incendie",
     "Alarm Frost Level": "Alarme hauteur de gel",
     "Alarm Frost Level up": "Alarme hauteur de gel en haut",
-    "Alarm Frost Level up help": "Facultatif : tant que l'alarme de gel est active, les montées automatiques ne vont que jusqu'à cette hauteur, afin qu'un volet gelé ne soit pas enroulé dans le caisson. Laisser vide pour toujours ouvrir complètement.",
+    "Alarm Frost Level up help": "Tant que l'alarme de gel est active, les montées automatiques ne vont que jusqu'à la hauteur définie ici, afin qu'un volet gelé ne soit pas enroulé dans le caisson. S'applique à tous les volets dont l'alarme de gel est activée.",
+    "Limit up drives on frost": "Limiter l'ouverture automatique en cas de gel",
     "Alarm Rain Level": "Alarme hauteur de pluie",
     "Alarm Settings": "Paramètres d'alarme",
     "Alarm Wind 1 Level": "Alarme Vent 1 hauteur",
@@ -238,5 +239,11 @@
     "useXmasLevel": "Le niveau du volet roulant au moment de Noël est utilisé",
     "wind1": "Niveau du vent 1",
     "wind2": "Niveau de vent 2",
-    "xmas settings": "Paramètres de Noël"
+    "xmas settings": "Paramètres de Noël",
+    "empty: global value": "vide : valeur globale",
+    "Default for new shutters and for shutters without own value": "Valeur par défaut pour les nouveaux volets et pour les volets sans valeur propre",
+    "Apply global values to all shutters": "Appliquer les valeurs globales à tous les volets",
+    "The brightness values of all %s shutters are set to %s lux (down) and %s lux (up). Own values of the shutters are overwritten.": "Les valeurs de luminosité des %s volets sont réglées sur %s lux (fermeture) et %s lux (ouverture). Les valeurs propres des volets sont écrasées.",
+    "Apply": "Appliquer",
+    "%s shutters changed - please save the configuration": "%s volets modifiés - veuillez enregistrer la configuration"
 }
