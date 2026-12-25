@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.triggerChange = triggerChange;
+const shutterAlarm_1 = require("./shutterAlarm");
 const shutterState_1 = require("./shutterState");
 const setShutter_1 = require("./setShutter");
 /**
@@ -37,9 +38,13 @@ async function triggerChange(resTriggerChange, adapter, shutterSettings) {
                                 }
                                 adapter.log.debug(`${shutterSettings[s].shutterName} - shutter trigger drive-up is: ${setTriggerHeight}%`);
                                 adapter.log.debug(`${shutterSettings[s].shutterName} - shutter trigger change is: ${shutterSettings[s].triggerChange}`);
+                                // an iced shutter that already is at the frost height up must not be opened further (#282)
+                                const frostUpLimitReached = _shutterState?.val !== null && _shutterState?.val !== undefined &&
+                                    await (0, shutterAlarm_1.isFrostUpLimitReached)(adapter, shutterSettings[s], Math.round(parseFloat(String(_shutterState.val)) / adapter.config.shutterStateRound) * adapter.config.shutterStateRound, setTriggerHeight);
                                 if (_shutterState?.val !== null && _shutterState?.val !== undefined &&
                                     Math.round(parseFloat(String(_shutterState.val)) / adapter.config.shutterStateRound) * adapter.config.shutterStateRound != setTriggerHeight &&
                                     shutterSettings[s].triggerChange != 'off' &&
+                                    !frostUpLimitReached &&
                                     ((parseFloat(String(shutterSettings[s].triggerDriveTildet)) == setTriggerHeight &&
                                         Math.round(parseFloat(String(_shutterState.val)) / adapter.config.shutterStateRound) * adapter.config.shutterStateRound != setTriggerHeight &&
                                         shutterSettings[s].currentAction == 'triggered') ||

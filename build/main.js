@@ -56,6 +56,7 @@ const shutterDownComplete_1 = require("./lib/shutterDownComplete"); // shutterDo
 const shutterBrightnessSensor_1 = require("./lib/shutterBrightnessSensor"); // shutterBrightnessSensor / brightnessState
 const windowLevel_1 = require("./lib/windowLevel"); // windowLevel timers
 const shutterAlarm_1 = require("./lib/shutterAlarm"); // ShutterAlarm / real value change
+const acknowledge_1 = require("./lib/acknowledge"); // acknowledge commands (ack=false)
 const isSummerTime_1 = require("./lib/isSummerTime"); // christmas period
 // suncalc 2.x is an ES module with a CommonJS build (suncalc.cjs) for require. Its bundled typings are ESM-only,
 // so a value import from this CommonJS module is rejected by tsc (TS1479) - load the CommonJS build with require.
@@ -134,7 +135,8 @@ class Shuttercontrol extends adapter_core_1.Adapter {
     resShutterState = [];
     lastLigthSensorValue = {};
     waitTime4StateCheck = 10;
-    brightnessDown = false;
+    // per shutter name: brightness is below the value for closing of the shutter, the down drive is done (#832)
+    brightnessDown = {};
     sunsetStr;
     sunriseStr;
     goldenHour;
@@ -163,6 +165,8 @@ class Shuttercontrol extends adapter_core_1.Adapter {
     }
     // +++++++++++++++++++ main on start of Adapter ++++++++++++++++++++
     async onReady() {
+        // per shutter brightness values for the light sensor: take over the global values on update (#832)
+        await this.migrateBrightnessValues();
         // ++++++++++++++++++ reset current Action in the night at 02:30 +++++++++++++++++++++++
         // (created at module load in the former main.js)
         schedule.scheduleJob('calcTimer', '30 2 * * *', async () => {
@@ -193,6 +197,10 @@ class Shuttercontrol extends adapter_core_1.Adapter {
         }, 2000);
         this.runTask(this.GetSystemData(), 'GetSystemData');
         this.subscribeStates('control.*');
+        // only to acknowledge the commands, the values are read when they are needed
+        for (const channel of acknowledge_1.SHUTTER_SWITCH_CHANNELS) {
+            this.subscribeStates(`shutters.${channel}.*`);
+        }
         this.subscribeStates('info.Elevation');
         this.subscribeStates('info.Azimut');
         if (this.config.publicHolidays === true && (`${this.config.publicHolInstance}.heute.*`)) {
@@ -226,8 +234,8 @@ class Shuttercontrol extends adapter_core_1.Adapter {
             // the former callback had the signature (state) and therefore checked the error argument
             void this.getForeignState(this.config.lightsensorUpDown, (err, state) => {
                 if (state && state.val && state.val !== null) {
-                    this.brightnessDown = (0, shutterBrightnessSensor_1.brightnessState)(this, state.val, this.brightnessDown);
-                    this.log.debug(`Brightness State Down is: ${this.brightnessDown}`);
+                    this.brightnessDown = (0, shutterBrightnessSensor_1.brightnessState)(this, state.val, this.shutterSettings);
+                    this.log.debug(`Brightness State Down is: ${JSON.stringify(this.brightnessDown)}`);
                 }
             });
         }
@@ -312,25 +320,25 @@ class Shuttercontrol extends adapter_core_1.Adapter {
     // ++++++++++++++++++ is called if a subscribed state changes ++++++++++++++++++
     async onStateChange(id, state) {
         if (state) {
+            // own acknowledgement of a command: a button must not drive again, a switch needs no new calculation
+            const ownAcknowledge = (0, acknowledge_1.isOwnAcknowledge)(this, state);
             if (this.config.HolidayDP !== '') {
                 if (id === this.config.HolidayDP) {
                     this.log.debug(`HolidayDP changed to: ${state.val}`);
-                    await this.setStateAsync('control.Holiday', { val: state.val, ack: true })
-                        .catch((e) => this.log.warn(e));
+                    await (0, acknowledge_1.setControlFromTrigger)(this, 'Holiday', state.val);
                 }
             }
             if (this.config.schoolfreeDP !== '') {
                 if (id.includes(this.config.schoolfreeDP)) {
                     this.log.debug(`schoolfreeDP changed to: ${state.val}`);
-                    await this.setStateAsync('control.schoolfree', { val: state.val, ack: true })
-                        .catch((e) => this.log.warn(e));
+                    await (0, acknowledge_1.setControlFromTrigger)(this, 'schoolfree', state.val);
                 }
             }
-            if (id === `${this.namespace}.control.Holiday`) {
+            if (id === `${this.namespace}.control.Holiday` && !(ownAcknowledge && state.val === this.HolidayStr)) {
                 this.HolidayStr = state.val;
                 this.shutterDriveCalc();
             }
-            if (id === `${this.namespace}.control.schoolfree`) {
+            if (id === `${this.namespace}.control.schoolfree` && !(ownAcknowledge && state.val === this.SchoolfreeStr)) {
                 this.SchoolfreeStr = state.val;
                 this.shutterDriveCalc();
             }
@@ -341,15 +349,15 @@ class Shuttercontrol extends adapter_core_1.Adapter {
                 await this.setStateAsync('control.Xmas', { val: xmas, ack: true })
                     .catch((e) => this.log.warn(e));
             }
-            if (id === `${this.namespace}.control.autoLiving`) {
+            if (id === `${this.namespace}.control.autoLiving` && !(ownAcknowledge && state.val === this.autoLivingStr)) {
                 this.autoLivingStr = state.val;
                 this.shutterDriveCalc();
             }
-            if (id === `${this.namespace}.control.autoSleep`) {
+            if (id === `${this.namespace}.control.autoSleep` && !(ownAcknowledge && state.val === this.autoSleepStr)) {
                 this.autoSleepStr = state.val;
                 this.shutterDriveCalc();
             }
-            if (id === `${this.namespace}.control.autoChildren`) {
+            if (id === `${this.namespace}.control.autoChildren` && !(ownAcknowledge && state.val === this.autoChildrenStr)) {
                 this.autoChildrenStr = state.val;
                 this.shutterDriveCalc();
             }
@@ -374,42 +382,39 @@ class Shuttercontrol extends adapter_core_1.Adapter {
                 }
             }
             if (id === this.config.triggerAutoLiving) {
-                await this.setStateAsync('control.autoLiving', { val: state.val, ack: true })
-                    .catch((e) => this.log.warn(e));
+                await (0, acknowledge_1.setControlFromTrigger)(this, 'autoLiving', state.val);
                 this.log.debug(`Auto Living is: ${state.val}`);
             }
             if (id === this.config.triggerAutoSleep) {
-                await this.setStateAsync('control.autoSleep', { val: state.val, ack: true })
-                    .catch((e) => this.log.warn(e));
+                await (0, acknowledge_1.setControlFromTrigger)(this, 'autoSleep', state.val);
                 this.log.debug(`Auto Sleep is: ${state.val}`);
             }
             if (id === this.config.triggerAutoChildren) {
-                await this.setStateAsync('control.autoChildren', { val: state.val, ack: true })
-                    .catch((e) => this.log.warn(e));
+                await (0, acknowledge_1.setControlFromTrigger)(this, 'autoChildren', state.val);
                 this.log.debug(`Auto Children is: ${state.val}`);
             }
             if (id === this.config.lightsensorUpDown) {
                 this.runTask((0, shutterBrightnessSensor_1.shutterBrightnessSensor)(this, state.val, this.shutterSettings, this.brightnessDown), 'shutterBrightnessSensor');
                 this.log.debug(`Brightness sensor value: ${state.val}`);
-                if (state.val === 0 && this.brightnessDown === false) {
+                if (state.val === 0 && !(0, shutterBrightnessSensor_1.isBrightnessDownForAll)(this.brightnessDown)) {
                     const shutterDownBrightnessTime = this.config.lightsensorDownTime;
                     const downTime = shutterDownBrightnessTime.split(':');
                     schedule.cancelJob('shutterDownBrightness');
                     schedule.scheduleJob('shutterDownBrightness', `${downTime[1]} ${downTime[0]} * * *`, async () => {
-                        this.log.debug(`Brightness State Down is: ${this.brightnessDown}`);
+                        this.log.debug(`Brightness State Down is: ${JSON.stringify(this.brightnessDown)}`);
                         this.log.debug(`Brightness sensor value: ${state.val}`);
                         this.runTask((0, shutterBrightnessSensor_1.shutterBrightnessSensor)(this, state.val, this.shutterSettings, this.brightnessDown), 'shutterBrightnessSensor');
                         await this.delay(10000);
-                        this.brightnessDown = (0, shutterBrightnessSensor_1.brightnessState)(this, state.val, this.brightnessDown);
-                        this.log.debug(`Brightness State Down is: ${this.brightnessDown}`);
+                        this.brightnessDown = (0, shutterBrightnessSensor_1.brightnessState)(this, state.val, this.shutterSettings);
+                        this.log.debug(`Brightness State Down is: ${JSON.stringify(this.brightnessDown)}`);
                     });
                 }
                 else if (state.val > 0) {
                     schedule.cancelJob('shutterDownBrightness');
                 }
                 await this.delay(10000);
-                this.brightnessDown = (0, shutterBrightnessSensor_1.brightnessState)(this, state.val, this.brightnessDown);
-                this.log.debug(`Brightness State Down is: ${this.brightnessDown}`);
+                this.brightnessDown = (0, shutterBrightnessSensor_1.brightnessState)(this, state.val, this.shutterSettings);
+                this.log.debug(`Brightness State Down is: ${JSON.stringify(this.brightnessDown)}`);
             }
             // a refresh of an alarm state with the same value is no new alarm and no end of an alarm
             const alarmChanged = (0, shutterAlarm_1.isAlarmStateChanged)(state);
@@ -488,27 +493,20 @@ class Shuttercontrol extends adapter_core_1.Adapter {
                                 if (_shutterState?.val !== null && _shutterState?.val !== undefined &&
                                     Math.round(_shutterState.val / this.config.shutterStateRound) * this.config.shutterStateRound != this.shutterSettings[s].currentHeight &&
                                     Math.round(_shutterState.val / this.config.shutterStateRound) * this.config.shutterStateRound != this.shutterSettings[s].oldHeight) {
+                                    // moved by hand: the frost limited height of the last up drive is over
+                                    delete this.shutterSettings[s].frostUpHeight;
                                     if (this.config.blockManuMode === true) {
                                         switch (Math.round(_shutterState.val / this.config.shutterStateRound) * this.config.shutterStateRound) {
                                             case parseFloat(String(this.shutterSettings[s].heightUp)):
-                                                this.shutterSettings[s].currentAction = 'up';
-                                                this.shutterSettings[s].triggerAction = 'up';
-                                                this.shutterSettings[s].currentHeight = Math.round(_shutterState.val / this.config.shutterStateRound) * this.config.shutterStateRound;
-                                                this.shutterSettings[s].triggerHeight = this.shutterSettings[s].currentHeight;
+                                                (0, shutterAlarm_1.takeOverManualHeight)(this.shutterSettings[s], Math.round(_shutterState.val / this.config.shutterStateRound) * this.config.shutterStateRound, 'up');
                                                 this.log.debug(`${this.shutterSettings[s].shutterName} Old value = ${this.shutterSettings[s].oldHeight}% | New value = ${Math.round(_shutterState.val / this.config.shutterStateRound) * this.config.shutterStateRound}% | automatic is active`);
                                                 break;
                                             case parseFloat(String(this.shutterSettings[s].heightDown)):
-                                                this.shutterSettings[s].currentAction = 'down';
-                                                this.shutterSettings[s].triggerAction = 'down';
-                                                this.shutterSettings[s].currentHeight = Math.round(_shutterState.val / this.config.shutterStateRound) * this.config.shutterStateRound;
-                                                this.shutterSettings[s].triggerHeight = this.shutterSettings[s].currentHeight;
+                                                (0, shutterAlarm_1.takeOverManualHeight)(this.shutterSettings[s], Math.round(_shutterState.val / this.config.shutterStateRound) * this.config.shutterStateRound, 'down');
                                                 this.log.debug(`${this.shutterSettings[s].shutterName} Old value = ${this.shutterSettings[s].oldHeight}% | New value = ${Math.round(_shutterState.val / this.config.shutterStateRound) * this.config.shutterStateRound}% | automatic is active`);
                                                 break;
                                             case parseFloat(String(this.shutterSettings[s].heightDownSun)):
-                                                this.shutterSettings[s].currentAction = 'sunProtect';
-                                                this.shutterSettings[s].triggerAction = 'sunProtect';
-                                                this.shutterSettings[s].currentHeight = Math.round(_shutterState.val / this.config.shutterStateRound) * this.config.shutterStateRound;
-                                                this.shutterSettings[s].triggerHeight = this.shutterSettings[s].currentHeight;
+                                                (0, shutterAlarm_1.takeOverManualHeight)(this.shutterSettings[s], Math.round(_shutterState.val / this.config.shutterStateRound) * this.config.shutterStateRound, 'sunProtect');
                                                 this.log.debug(`${this.shutterSettings[s].shutterName} Old value = ${this.shutterSettings[s].oldHeight}% | New value = ${Math.round(_shutterState.val / this.config.shutterStateRound) * this.config.shutterStateRound}% | automatic is active`);
                                                 break;
                                             default:
@@ -601,45 +599,11 @@ class Shuttercontrol extends adapter_core_1.Adapter {
             if (id === `${this.namespace}.info.Elevation`) {
                 this.runTask((0, elevationDown_1.elevationDown)(this, this.elevation, this.azimuth, this.shutterSettings), 'elevationDown');
             }
-            if (id === `${this.namespace}.control.closeAll`) {
-                this.runTask((0, buttonAction_1.buttonAction)(this, 'closeAll', this.shutterSettings), 'buttonAction');
+            const button = acknowledge_1.CONTROL_BUTTONS.find((name) => id === `${this.namespace}.control.${name}`);
+            if (button && !ownAcknowledge) {
+                this.runTask((0, buttonAction_1.buttonAction)(this, button, this.shutterSettings), 'buttonAction');
             }
-            if (id === `${this.namespace}.control.openAll`) {
-                this.runTask((0, buttonAction_1.buttonAction)(this, 'openAll', this.shutterSettings), 'buttonAction');
-            }
-            if (id === `${this.namespace}.control.closeLiving`) {
-                this.runTask((0, buttonAction_1.buttonAction)(this, 'closeLiving', this.shutterSettings), 'buttonAction');
-            }
-            if (id === `${this.namespace}.control.openLiving`) {
-                this.runTask((0, buttonAction_1.buttonAction)(this, 'openLiving', this.shutterSettings), 'buttonAction');
-            }
-            if (id === `${this.namespace}.control.closeSleep`) {
-                this.runTask((0, buttonAction_1.buttonAction)(this, 'closeSleep', this.shutterSettings), 'buttonAction');
-            }
-            if (id === `${this.namespace}.control.openSleep`) {
-                this.runTask((0, buttonAction_1.buttonAction)(this, 'openSleep', this.shutterSettings), 'buttonAction');
-            }
-            if (id === `${this.namespace}.control.closeChildren`) {
-                this.runTask((0, buttonAction_1.buttonAction)(this, 'closeChildren', this.shutterSettings), 'buttonAction');
-            }
-            if (id === `${this.namespace}.control.openChildren`) {
-                this.runTask((0, buttonAction_1.buttonAction)(this, 'openChildren', this.shutterSettings), 'buttonAction');
-            }
-            if (id === `${this.namespace}.control.sunProtect`) {
-                this.runTask((0, buttonAction_1.buttonAction)(this, 'sunProtect', this.shutterSettings), 'buttonAction');
-            }
-            if (id === `${this.namespace}.control.sunProtectSleep`) {
-                this.runTask((0, buttonAction_1.buttonAction)(this, 'sunProtectSleep', this.shutterSettings), 'buttonAction');
-            }
-            if (id === `${this.namespace}.control.sunProtectChildren`) {
-                this.runTask((0, buttonAction_1.buttonAction)(this, 'sunProtectChildren', this.shutterSettings), 'buttonAction');
-            }
-            if (id === `${this.namespace}.control.sunProtectLiving`) {
-                this.runTask((0, buttonAction_1.buttonAction)(this, 'sunProtectLiving', this.shutterSettings), 'buttonAction');
-            }
-            if (id === `${this.namespace}.control.autoAll`) {
-                this.runTask((0, buttonAction_1.buttonAction)(this, 'autoAll', this.shutterSettings), 'buttonAction');
-            }
+            await (0, acknowledge_1.acknowledgeCommand)(this, id, state);
         }
     }
     // +++++++++++++++++++++++++ is called when adapter shuts down +++++++++++++++++++++++++
@@ -740,6 +704,29 @@ class Shuttercontrol extends adapter_core_1.Adapter {
             }
         }
     }
+    // +++++++++++++++++ per shutter brightness values of the light sensor (#832) +++++++++++++++++
+    /**
+     * Before #832 the brightness values for closing and opening with the light sensor were only set globally.
+     * Shutters of older configurations get the global values once, so they drive exactly as before.
+     * An empty value is kept: such a shutter uses the global value.
+     */
+    async migrateBrightnessValues() {
+        const events = this.config.events;
+        const missing = (0, shutterBrightnessSensor_1.countMissingBrightnessValues)(events);
+        if (!missing) {
+            return;
+        }
+        const migrated = (0, shutterBrightnessSensor_1.addBrightnessValues)(events, this.config.lightsensorDown, this.config.lightsensorUp);
+        // the adapter goes on with the migrated values, the stored configuration is updated (js-controller restarts the instance)
+        this.config.events = migrated;
+        this.log.info(`Brightness values of the light sensor (down: ${this.config.lightsensorDown} lux, up: ${this.config.lightsensorUp} lux) were taken over for ${missing} shutter(s) - the configuration is saved, the instance restarts once`);
+        try {
+            await this.updateConfig({ events: migrated });
+        }
+        catch (e) {
+            this.log.warn(`Cannot save the brightness values of the shutters: ${e}`);
+        }
+    }
     // +++++++++++++++++ save states on start and shutter change ++++++++++++++++++++++++++++
     async saveCurrentStates(onStart) {
         if (onStart) {
@@ -773,6 +760,7 @@ class Shuttercontrol extends adapter_core_1.Adapter {
                 currentStates[`${nameDevice}`].alarmTriggerAction = this.shutterSettings[s].alarmTriggerAction;
                 currentStates[`${nameDevice}`].alarmTriggerLevel = this.shutterSettings[s].alarmTriggerLevel;
                 currentStates[`${nameDevice}`].lastAutoAction = this.shutterSettings[s].lastAutoAction;
+                currentStates[`${nameDevice}`].frostUpHeight = this.shutterSettings[s].frostUpHeight;
             }
             else if (currentStates && currentStates[`${nameDevice}`] && onStart) {
                 this.log.debug(`${nameDevice}: save settings`);
@@ -785,6 +773,7 @@ class Shuttercontrol extends adapter_core_1.Adapter {
                 this.shutterSettings[s].alarmTriggerAction = currentStates[`${nameDevice}`].alarmTriggerAction;
                 this.shutterSettings[s].alarmTriggerLevel = currentStates[`${nameDevice}`].alarmTriggerLevel;
                 this.shutterSettings[s].lastAutoAction = currentStates[`${nameDevice}`].lastAutoAction;
+                this.shutterSettings[s].frostUpHeight = currentStates[`${nameDevice}`].frostUpHeight;
             }
             else if (currentStates && !currentStates[`${nameDevice}`] && onStart) {
                 this.log.debug(`${nameDevice}: settings added`);
@@ -799,7 +788,8 @@ class Shuttercontrol extends adapter_core_1.Adapter {
                     firstCompleteUp: this.shutterSettings[s].firstCompleteUp,
                     alarmTriggerLevel: this.shutterSettings[s].alarmTriggerLevel,
                     alarmTriggerAction: this.shutterSettings[s].alarmTriggerAction,
-                    lastAutoAction: this.shutterSettings[s].lastAutoAction
+                    lastAutoAction: this.shutterSettings[s].lastAutoAction,
+                    frostUpHeight: this.shutterSettings[s].frostUpHeight
                 });
                 currentStates[`${nameDevice}`] = states;
             }
@@ -854,6 +844,7 @@ class Shuttercontrol extends adapter_core_1.Adapter {
                 alarmTriggerLevel: d.alarmTriggerLevel,
                 alarmTriggerAction: d.alarmTriggerAction,
                 lastAutoAction: d.lastAutoAction,
+                frostUpHeight: d.frostUpHeight,
             };
         }
         return states;
@@ -916,6 +907,10 @@ class Shuttercontrol extends adapter_core_1.Adapter {
             }
             else {
                 this.log.debug(`christmas period ${inPeriod ? 'active' : 'not active'}, christmas mode: ${_controlXmas.val}`);
+                // switched while the adapter was not running
+                if (!_controlXmas.ack) {
+                    await this.setStateAsync('control.Xmas', { val: (0, isSummerTime_1.toBool)(_controlXmas.val), ack: true });
+                }
             }
             // info.Xmas is the reference for the next check, so it is written last: if control.Xmas could
             // not be written, the change of the period is detected again at the next check
@@ -1015,6 +1010,9 @@ class Shuttercontrol extends adapter_core_1.Adapter {
         await this.delay(1000);
         this.shutterDriveCalc();
         this.runTask(this.createShutter(), 'createShutter');
+        // after the values were read above, so the acknowledgement does not start a calculation with missing values
+        const shutterNames = (this.shutterSettings ?? []).map((d) => (d.shutterName || d.name || '').replace(/[.;, ]/g, '_')).filter((name) => name !== '');
+        this.runTask((0, acknowledge_1.acknowledgePendingCommands)(this, shutterNames), 'acknowledgePendingCommands');
     }
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     // ++++++++++++++++++ reset current Action in the night at 02:30 +++++++++++++++++++++++
@@ -1032,6 +1030,7 @@ class Shuttercontrol extends adapter_core_1.Adapter {
                     resultStates[i].firstCompleteUp = true;
                     resultStates[i].lastAutoAction = 'none';
                     resultStates[i].alarmTriggerAction = 'none';
+                    delete resultStates[i].frostUpHeight;
                     await this.setStateAsync(`shutters.autoState.${nameDevice}`, { val: resultStates[i].currentAction, ack: true })
                         .catch((e) => this.log.warn(e));
                     this.log.debug(`${resultStates[i].shutterName} set currentHeight to ${Math.round(_shutterState.val / this.config.shutterStateRound) * this.config.shutterStateRound}%`);

@@ -149,7 +149,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                                 (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound < parseFloat(String(heightDownSun)) &&
                                                                     convertShutter == true)) &&
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)) &&
-                                                                (shutterSettings[s].currentHeight == shutterSettings[s].heightUp ||
+                                                                ((0, shutterAlarm_1.isUpHeight)(shutterSettings[s], shutterSettings[s].currentHeight) ||
                                                                     (shutterSettings[s].heatProtection == true &&
                                                                         Number(shutterSettings[s].tempHeatProtection) < outsideTemp))) {
                                                                 shutterSettings[s].currentAction = 'sunProtect';
@@ -215,7 +215,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                                 (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound < parseFloat(String(heightDownSun)) &&
                                                                     convertShutter == true)) &&
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)) &&
-                                                                shutterSettings[s].currentHeight == shutterSettings[s].heightUp &&
+                                                                (0, shutterAlarm_1.isUpHeight)(shutterSettings[s], shutterSettings[s].currentHeight) &&
                                                                 shutterSettings[s].triggerAction != 'down' &&
                                                                 shutterSettings[s].currentAction != 'middle' &&
                                                                 shutterSettings[s].currentAction != 'Xmas') {
@@ -272,10 +272,13 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(heightDownSun)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
                                                             shutterSettings[s].sunProtectEndtimerid = '';
+                                                            const upHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].currentAction = 'up';
-                                                            shutterSettings[s].currentHeight = shutterSettings[s].heightUp;
+                                                            shutterSettings[s].currentHeight = upHeight;
                                                             shutterSettings[s].lastAutoAction = 'up_Sunprotect_end';
-                                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)), nameDevice, 'Sunprotect #411');
+                                                            shutterSettings[s].alarmTriggerLevel = upHeight; // position to return to after an alarm
+                                                            shutterSettings[s].alarmTriggerAction = 'up';
+                                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], upHeight, nameDevice, 'Sunprotect #411');
                                                             adapter.log.debug(`Sunprotect for ${shutterSettings[s].shutterName} is not active`);
                                                             adapter.log.debug(`Temperature inside: ${insideTemp} < ${hysteresisInside} OR ( Temperature outside: ${outsideTemp} < ${hysteresisOutside} OR Light: ${sunLight} < ${hysteresisLight} )`);
                                                             adapter.log.debug(`last automatic Action for ${shutterSettings[s].shutterName}: ${shutterSettings[s].lastAutoAction}`);
@@ -292,7 +295,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                     shutterSettings[s].alarmTriggerAction = 'up';
                                                 }
                                             }
@@ -330,7 +333,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (parseFloat(String(shutterSettings[s].triggerHeight)) == parseFloat(String(heightDownSun)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
-                                                            shutterSettings[s].triggerHeight = parseFloat(String(shutterSettings[s].heightUp));
+                                                            shutterSettings[s].triggerHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].triggerAction = 'up';
                                                             adapter.log.info(` Will end sunprotect ID: ${shutterSettings[s].shutterName} value: ${heightDownSun}%` + ` after the window has been closed `);
                                                             adapter.log.debug(`Sunprotect for ${shutterSettings[s].shutterName} is not active anymore`);
@@ -342,7 +345,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (parseFloat(String(shutterSettings[s].triggerHeight)) == parseFloat(String(shutterSettings[s].heightUp)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].heightUp)))) {
-                                                            shutterSettings[s].triggerHeight = parseFloat(String(shutterSettings[s].heightUp));
+                                                            shutterSettings[s].triggerHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].triggerAction = 'up';
                                                             adapter.log.info(`#1 Will end sunprotect ID: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].triggerHeight}% after is the value for up`);
                                                             adapter.log.debug(`save new trigger height: ${shutterSettings[s].triggerHeight}%`);
@@ -358,7 +361,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                     shutterSettings[s].alarmTriggerAction = 'up';
                                                 }
                                             }
@@ -446,7 +449,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                                 (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound < parseFloat(String(heightDownSun)) &&
                                                                     convertShutter == true)) &&
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)) &&
-                                                                (shutterSettings[s].currentHeight == shutterSettings[s].heightUp ||
+                                                                ((0, shutterAlarm_1.isUpHeight)(shutterSettings[s], shutterSettings[s].currentHeight) ||
                                                                     (shutterSettings[s].heatProtection == true &&
                                                                         Number(shutterSettings[s].tempHeatProtection) < outsideTemp))) {
                                                                 shutterSettings[s].currentAction = 'sunProtect';
@@ -514,7 +517,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                                 (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound < parseFloat(String(heightDownSun)) &&
                                                                     convertShutter == true)) &&
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)) &&
-                                                                shutterSettings[s].currentHeight == shutterSettings[s].heightUp &&
+                                                                (0, shutterAlarm_1.isUpHeight)(shutterSettings[s], shutterSettings[s].currentHeight) &&
                                                                 shutterSettings[s].triggerAction != 'down' &&
                                                                 shutterSettings[s].currentAction != 'middle' &&
                                                                 shutterSettings[s].currentAction != 'Xmas') {
@@ -572,10 +575,13 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(heightDownSun)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
                                                             shutterSettings[s].sunProtectEndtimerid = '';
+                                                            const upHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].currentAction = 'up';
-                                                            shutterSettings[s].currentHeight = shutterSettings[s].heightUp;
+                                                            shutterSettings[s].currentHeight = upHeight;
                                                             shutterSettings[s].lastAutoAction = 'up_Sunprotect_end';
-                                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)), nameDevice, 'Sunprotect #413');
+                                                            shutterSettings[s].alarmTriggerLevel = upHeight; // position to return to after an alarm
+                                                            shutterSettings[s].alarmTriggerAction = 'up';
+                                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], upHeight, nameDevice, 'Sunprotect #413');
                                                             adapter.log.debug(`last automatic Action for ${shutterSettings[s].shutterName}: ${shutterSettings[s].lastAutoAction}`);
                                                             adapter.log.debug(`Sunprotect for ${shutterSettings[s].shutterName} is not active`);
                                                             adapter.log.debug(`Range: ${resultDirectionRangePlus} < ${azimuth} OR Temperature inside: ${insideTemp} < ${hysteresisInside} OR ( Temperature outside: ${outsideTemp} < ${hysteresisOutside} OR Light: ${sunLight} < ${hysteresisLight})`);
@@ -591,7 +597,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                 }
                                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                     shutterSettings[s].alarmTriggerAction = 'up';
                                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                                 }
@@ -631,7 +637,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (parseFloat(String(shutterSettings[s].triggerHeight)) == parseFloat(String(heightDownSun)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
-                                                            shutterSettings[s].triggerHeight = parseFloat(String(shutterSettings[s].heightUp));
+                                                            shutterSettings[s].triggerHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].triggerAction = 'up';
                                                             adapter.log.info(` Will end sunprotect ID: ${shutterSettings[s].shutterName} value: ${heightDownSun}%` + ` after the window has been closed `);
                                                             adapter.log.debug(`Sunprotect for ${shutterSettings[s].shutterName} is not active anymore`);
@@ -643,7 +649,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (parseFloat(String(shutterSettings[s].triggerHeight)) == parseFloat(String(shutterSettings[s].heightUp)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].heightUp)))) {
-                                                            shutterSettings[s].triggerHeight = parseFloat(String(shutterSettings[s].heightUp));
+                                                            shutterSettings[s].triggerHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].triggerAction = 'up';
                                                             adapter.log.info(`#2 Will end sunprotect ID: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].triggerHeight}% after is the value for up`);
                                                             adapter.log.debug(`save new trigger height: ${shutterSettings[s].triggerHeight}%`);
@@ -657,7 +663,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                 }
                                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                     shutterSettings[s].alarmTriggerAction = 'up';
                                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                                 }
@@ -738,7 +744,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                                 (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound < parseFloat(String(heightDownSun)) &&
                                                                     convertShutter == true)) &&
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)) &&
-                                                                (shutterSettings[s].currentHeight == shutterSettings[s].heightUp ||
+                                                                ((0, shutterAlarm_1.isUpHeight)(shutterSettings[s], shutterSettings[s].currentHeight) ||
                                                                     (shutterSettings[s].heatProtection == true &&
                                                                         Number(shutterSettings[s].tempHeatProtection) < outsideTemp))) {
                                                                 shutterSettings[s].currentAction = 'sunProtect';
@@ -804,7 +810,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                                 (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound < parseFloat(String(heightDownSun)) &&
                                                                     convertShutter == true)) &&
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)) &&
-                                                                shutterSettings[s].currentHeight == shutterSettings[s].heightUp &&
+                                                                (0, shutterAlarm_1.isUpHeight)(shutterSettings[s], shutterSettings[s].currentHeight) &&
                                                                 shutterSettings[s].triggerAction != 'down' &&
                                                                 shutterSettings[s].currentAction != 'middle' &&
                                                                 shutterSettings[s].currentAction != 'Xmas') {
@@ -860,10 +866,13 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(heightDownSun)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
                                                             shutterSettings[s].sunProtectEndtimerid = '';
+                                                            const upHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].currentAction = 'up';
-                                                            shutterSettings[s].currentHeight = shutterSettings[s].heightUp;
+                                                            shutterSettings[s].currentHeight = upHeight;
                                                             shutterSettings[s].lastAutoAction = 'up_Sunprotect_end';
-                                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)), nameDevice, 'Sunprotect #415');
+                                                            shutterSettings[s].alarmTriggerLevel = upHeight; // position to return to after an alarm
+                                                            shutterSettings[s].alarmTriggerAction = 'up';
+                                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], upHeight, nameDevice, 'Sunprotect #415');
                                                             adapter.log.debug(`Sunprotect for ${shutterSettings[s].shutterName} is not active`);
                                                             adapter.log.debug(`Temperature outside: ${outsideTemp} < ${hysteresisOutside} OR Light: ${sunLight} < ${hysteresisLight}`);
                                                             adapter.log.debug(`last automatic Action for ${shutterSettings[s].shutterName}: ${shutterSettings[s].lastAutoAction}`);
@@ -878,7 +887,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                 }
                                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                     shutterSettings[s].alarmTriggerAction = 'up';
                                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                                 }
@@ -916,7 +925,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (parseFloat(String(shutterSettings[s].triggerHeight)) == parseFloat(String(heightDownSun)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
-                                                            shutterSettings[s].triggerHeight = parseFloat(String(shutterSettings[s].heightUp));
+                                                            shutterSettings[s].triggerHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].triggerAction = 'up';
                                                             adapter.log.info(` Will end sunprotect ID: ${shutterSettings[s].shutterName} value: ${heightDownSun}%` + ` after the window has been closed `);
                                                             adapter.log.debug(`Sunprotect for ${shutterSettings[s].shutterName} is not active anymore`);
@@ -927,7 +936,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (parseFloat(String(shutterSettings[s].triggerHeight)) == parseFloat(String(shutterSettings[s].heightUp)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].heightUp)))) {
-                                                            shutterSettings[s].triggerHeight = parseFloat(String(shutterSettings[s].heightUp));
+                                                            shutterSettings[s].triggerHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].triggerAction = 'up';
                                                             adapter.log.info(`#3 Will end sunprotect ID: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].triggerHeight}% after is the value for up`);
                                                             adapter.log.debug(`save new trigger height: ${shutterSettings[s].triggerHeight}%`);
@@ -942,7 +951,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                 }
                                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                     shutterSettings[s].alarmTriggerAction = 'up';
                                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                                 }
@@ -985,7 +994,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound < parseFloat(String(heightDownSun)) &&
                                                                 convertShutter == true)) &&
                                                             Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)) &&
-                                                            shutterSettings[s].currentHeight == shutterSettings[s].heightUp) {
+                                                            (0, shutterAlarm_1.isUpHeight)(shutterSettings[s], shutterSettings[s].currentHeight)) {
                                                             shutterSettings[s].currentAction = 'sunProtect';
                                                             shutterSettings[s].currentHeight = heightDownSun;
                                                             shutterSettings[s].lastAutoAction = 'down_Sunprotect';
@@ -1043,7 +1052,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                         if (((Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound > parseFloat(String(heightDownSun)) && convertShutter == false) ||
                                                             (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound < parseFloat(String(heightDownSun)) && convertShutter == true)) &&
                                                             Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)) &&
-                                                            shutterSettings[s].currentHeight == shutterSettings[s].heightUp &&
+                                                            (0, shutterAlarm_1.isUpHeight)(shutterSettings[s], shutterSettings[s].currentHeight) &&
                                                             shutterSettings[s].triggerAction != 'down' &&
                                                             shutterSettings[s].currentAction != 'middle' &&
                                                             shutterSettings[s].currentAction != 'Xmas') {
@@ -1076,10 +1085,13 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(heightDownSun)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
+                                                            const upHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].currentAction = 'up';
-                                                            shutterSettings[s].currentHeight = shutterSettings[s].heightUp;
+                                                            shutterSettings[s].currentHeight = upHeight;
                                                             shutterSettings[s].lastAutoAction = 'up_Sunprotect_end';
-                                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)), nameDevice, 'Sunprotect #417');
+                                                            shutterSettings[s].alarmTriggerLevel = upHeight; // position to return to after an alarm
+                                                            shutterSettings[s].alarmTriggerAction = 'up';
+                                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], upHeight, nameDevice, 'Sunprotect #417');
                                                             adapter.log.debug(`last automatic Action for ${shutterSettings[s].shutterName}: ${shutterSettings[s].lastAutoAction}`);
                                                             adapter.log.debug(`Sunprotect for ${shutterSettings[s].shutterName} is not active`);
                                                             adapter.log.debug(`Range: ${resultDirectionRangePlus} < ${azimuth}`);
@@ -1094,7 +1106,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                 }
                                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                     shutterSettings[s].alarmTriggerAction = 'up';
                                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                                 }
@@ -1111,7 +1123,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (parseFloat(String(shutterSettings[s].triggerHeight)) == parseFloat(String(heightDownSun)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
-                                                            shutterSettings[s].triggerHeight = parseFloat(String(shutterSettings[s].heightUp));
+                                                            shutterSettings[s].triggerHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].triggerAction = 'up';
                                                             adapter.log.info(` Will end sunprotect ID: ${shutterSettings[s].shutterName} value: ${heightDownSun}%` + ` after the window has been closed `);
                                                             adapter.log.debug(`save new trigger height: ${shutterSettings[s].triggerHeight}%`);
@@ -1122,7 +1134,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (parseFloat(String(shutterSettings[s].triggerHeight)) == parseFloat(String(shutterSettings[s].heightUp)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].heightUp)))) {
-                                                            shutterSettings[s].triggerHeight = parseFloat(String(shutterSettings[s].heightUp));
+                                                            shutterSettings[s].triggerHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].triggerAction = 'up';
                                                             adapter.log.info(`#4 Will end sunprotect ID: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].triggerHeight}% after is the value for up`);
                                                             adapter.log.debug(`save new trigger height: ${shutterSettings[s].triggerHeight}%`);
@@ -1136,7 +1148,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                 }
                                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                     shutterSettings[s].alarmTriggerAction = 'up';
                                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                                 }
@@ -1214,7 +1226,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound < parseFloat(String(heightDownSun)) &&
                                                                 convertShutter == true)) &&
                                                             Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)) &&
-                                                            (shutterSettings[s].currentHeight == shutterSettings[s].heightUp ||
+                                                            ((0, shutterAlarm_1.isUpHeight)(shutterSettings[s], shutterSettings[s].currentHeight) ||
                                                                 (shutterSettings[s].heatProtection == true &&
                                                                     Number(shutterSettings[s].tempHeatProtection) < outsideTemp))) {
                                                             shutterSettings[s].currentAction = 'sunProtect';
@@ -1278,7 +1290,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound < parseFloat(String(heightDownSun)) &&
                                                                 convertShutter == true)) &&
                                                             Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)) &&
-                                                            shutterSettings[s].currentHeight == shutterSettings[s].heightUp &&
+                                                            (0, shutterAlarm_1.isUpHeight)(shutterSettings[s], shutterSettings[s].currentHeight) &&
                                                             shutterSettings[s].triggerAction != 'down' &&
                                                             shutterSettings[s].currentAction != 'middle' &&
                                                             shutterSettings[s].currentAction != 'Xmas') {
@@ -1330,10 +1342,13 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(heightDownSun)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
                                                             shutterSettings[s].sunProtectEndtimerid = '';
+                                                            const upHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].currentAction = 'up';
-                                                            shutterSettings[s].currentHeight = shutterSettings[s].heightUp;
+                                                            shutterSettings[s].currentHeight = upHeight;
                                                             shutterSettings[s].lastAutoAction = 'up_Sunprotect_end';
-                                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)), nameDevice, 'Sunprotect #419');
+                                                            shutterSettings[s].alarmTriggerLevel = upHeight; // position to return to after an alarm
+                                                            shutterSettings[s].alarmTriggerAction = 'up';
+                                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], upHeight, nameDevice, 'Sunprotect #419');
                                                             adapter.log.debug(`last automatic Action for ${shutterSettings[s].shutterName}: ${shutterSettings[s].lastAutoAction}`);
                                                             adapter.log.debug(`Sunprotect for ${shutterSettings[s].shutterName} is not active`);
                                                             adapter.log.debug(`Temperature outside: ${outsideTemp} < ${hysteresisOutside} OR Light: ${sunLight} < ${hysteresisLight}`);
@@ -1349,7 +1364,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                 }
                                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                     shutterSettings[s].alarmTriggerAction = 'up';
                                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                                 }
@@ -1384,7 +1399,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (parseFloat(String(shutterSettings[s].triggerHeight)) == parseFloat(String(heightDownSun)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
-                                                            shutterSettings[s].triggerHeight = parseFloat(String(shutterSettings[s].heightUp));
+                                                            shutterSettings[s].triggerHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].triggerAction = 'up';
                                                             shutterSettings[s].sunProtectEndtimerid = '';
                                                             adapter.log.info(` Will end sunprotect ID: ${shutterSettings[s].shutterName} value: ${heightDownSun}%` + ` after the window has been closed `);
@@ -1396,7 +1411,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (parseFloat(String(shutterSettings[s].triggerHeight)) == parseFloat(String(shutterSettings[s].heightUp)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].heightUp)))) {
-                                                            shutterSettings[s].triggerHeight = parseFloat(String(shutterSettings[s].heightUp));
+                                                            shutterSettings[s].triggerHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].triggerAction = 'up';
                                                             adapter.log.info(`#5 Will end sunprotect ID: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].triggerHeight}% after is the value for up`);
                                                             adapter.log.debug(`save new trigger height: ${shutterSettings[s].triggerHeight}%`);
@@ -1412,7 +1427,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                 }
                                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                     shutterSettings[s].alarmTriggerAction = 'up';
                                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                                 }
@@ -1458,7 +1473,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound < parseFloat(String(heightDownSun)) &&
                                                                 convertShutter == true)) &&
                                                             Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)) &&
-                                                            shutterSettings[s].currentHeight == shutterSettings[s].heightUp) {
+                                                            (0, shutterAlarm_1.isUpHeight)(shutterSettings[s], shutterSettings[s].currentHeight)) {
                                                             shutterSettings[s].currentAction = 'sunProtect';
                                                             shutterSettings[s].currentHeight = heightDownSun;
                                                             shutterSettings[s].lastAutoAction = 'down_Sunprotect';
@@ -1516,7 +1531,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound < parseFloat(String(heightDownSun)) &&
                                                                 convertShutter == true)) &&
                                                             Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)) &&
-                                                            shutterSettings[s].currentHeight == shutterSettings[s].heightUp &&
+                                                            (0, shutterAlarm_1.isUpHeight)(shutterSettings[s], shutterSettings[s].currentHeight) &&
                                                             shutterSettings[s].triggerAction != 'down' &&
                                                             shutterSettings[s].currentAction != 'middle' &&
                                                             shutterSettings[s].currentAction != 'Xmas') {
@@ -1550,10 +1565,13 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(heightDownSun)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
+                                                            const upHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].currentAction = 'up';
-                                                            shutterSettings[s].currentHeight = shutterSettings[s].heightUp;
+                                                            shutterSettings[s].currentHeight = upHeight;
                                                             shutterSettings[s].lastAutoAction = 'up_Sunprotect_end';
-                                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)), nameDevice, 'Sunprotect #421');
+                                                            shutterSettings[s].alarmTriggerLevel = upHeight; // position to return to after an alarm
+                                                            shutterSettings[s].alarmTriggerAction = 'up';
+                                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], upHeight, nameDevice, 'Sunprotect #421');
                                                             adapter.log.debug(`last automatic Action for ${shutterSettings[s].shutterName}: ${shutterSettings[s].lastAutoAction}`);
                                                             adapter.log.debug(`Sunprotect for ${shutterSettings[s].shutterName} is not active`);
                                                             adapter.log.debug(`Sunprotect ${shutterSettings[s].shutterName} old height: ${shutterSettings[s].oldHeight}% new height: ${shutterSettings[s].heightUp}%`);
@@ -1567,7 +1585,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                 }
                                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                     shutterSettings[s].alarmTriggerAction = 'up';
                                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                                 }
@@ -1585,7 +1603,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (parseFloat(String(shutterSettings[s].triggerHeight)) == parseFloat(String(heightDownSun)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
-                                                            shutterSettings[s].triggerHeight = parseFloat(String(shutterSettings[s].heightUp));
+                                                            shutterSettings[s].triggerHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].triggerAction = 'up';
                                                             adapter.log.info(` Will end sunprotect ID: ${shutterSettings[s].shutterName} value: ${heightDownSun}%` + ` after the window has been closed `);
                                                             adapter.log.debug(`save new trigger height: ${shutterSettings[s].triggerHeight}%`);
@@ -1596,7 +1614,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                             shutterSettings[s].KeepSunProtect === false &&
                                                             (parseFloat(String(shutterSettings[s].triggerHeight)) == parseFloat(String(shutterSettings[s].heightUp)) ||
                                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].heightUp)))) {
-                                                            shutterSettings[s].triggerHeight = parseFloat(String(shutterSettings[s].heightUp));
+                                                            shutterSettings[s].triggerHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                             shutterSettings[s].triggerAction = 'up';
                                                             adapter.log.info(`#6 Will end sunprotect ID: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].triggerHeight}% after is the value for up`);
                                                             adapter.log.debug(`save new trigger height: ${shutterSettings[s].triggerHeight}%`);
@@ -1610,7 +1628,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                                 }
                                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                                     shutterSettings[s].alarmTriggerAction = 'up';
                                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                                 }
@@ -1680,10 +1698,13 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                             (Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(heightDownSun)) ||
                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
                                             shutterSettings[s].sunProtectEndtimerid = '';
+                                            const upHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                             shutterSettings[s].currentAction = 'up';
-                                            shutterSettings[s].currentHeight = shutterSettings[s].heightUp;
+                                            shutterSettings[s].currentHeight = upHeight;
                                             shutterSettings[s].lastAutoAction = 'up_Sunprotect_end';
-                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)), nameDevice, 'Sunprotect #422');
+                                            shutterSettings[s].alarmTriggerLevel = upHeight; // position to return to after an alarm
+                                            shutterSettings[s].alarmTriggerAction = 'up';
+                                            await (0, setShutter_1.setShutterState)(adapter, shutterSettings, shutterSettings[s], upHeight, nameDevice, 'Sunprotect #422');
                                             adapter.log.debug(`Sunprotect for ${shutterSettings[s].shutterName} is completed`);
                                             adapter.log.debug(`last automatic Action for ${shutterSettings[s].shutterName}: ${shutterSettings[s].lastAutoAction}`);
                                             adapter.log.debug(`save current height: ${shutterSettings[s].currentHeight}%` + ` from ${shutterSettings[s].shutterName}`);
@@ -1692,7 +1713,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                 }
                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                     shutterSettings[s].alarmTriggerAction = 'none';
                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                 }
@@ -1713,7 +1734,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                             shutterSettings[s].KeepSunProtect === false &&
                                             (parseFloat(String(shutterSettings[s].triggerHeight)) == parseFloat(String(heightDownSun)) ||
                                                 Math.round(parseFloat(String(_shutterState.val)) / vRound) * vRound == parseFloat(String(shutterSettings[s].currentHeight)))) {
-                                            shutterSettings[s].triggerHeight = parseFloat(String(shutterSettings[s].heightUp));
+                                            shutterSettings[s].triggerHeight = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                             shutterSettings[s].triggerAction = 'up';
                                             shutterSettings[s].sunProtectEndtimerid = '';
                                             adapter.log.debug(`Sunprotect for ${shutterSettings[s].shutterName} is not active anymore`);
@@ -1726,7 +1747,7 @@ async function sunProtect(adapter, elevation, azimuth, shutterSettings, sensorId
                                 }
                                 else if (shutterSettings[s].alarmTriggerAction == 'sunProtect') {
                                     shutterSettings[s].sunProtectEndtimerid = '';
-                                    shutterSettings[s].alarmTriggerLevel = parseFloat(String(shutterSettings[s].heightUp));
+                                    shutterSettings[s].alarmTriggerLevel = await (0, shutterAlarm_1.frostLimitedUpHeight)(adapter, shutterSettings[s], parseFloat(String(shutterSettings[s].heightUp)));
                                     shutterSettings[s].alarmTriggerAction = 'none';
                                     adapter.log.info(`SunProtect not moving up now due to active alarm: ${shutterSettings[s].shutterName} value: ${shutterSettings[s].heightUp}%`);
                                 }
